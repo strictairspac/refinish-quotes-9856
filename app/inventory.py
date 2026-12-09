@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import hashlib
 import re
 
 from app.errors import BusinessError
@@ -71,3 +72,26 @@ def change_number(db):
 
 def snapshot_digest(records):
     return digest([[key, sequence, body] for key, sequence, body in records])
+
+
+def snapshot_digest_stream(rows):
+    """Hash the same canonical snapshot as snapshot_digest without materializing it.
+
+    Rows come from storage as (id, sequence, canonical JSON body). Storage bodies are
+    produced by dump() with sorted keys, so a body can be embedded verbatim inside the
+    per-record array instead of being decoded and re-encoded.
+    """
+    hasher = hashlib.sha256()
+    hasher.update(b"[")
+    first = True
+    for key, sequence, body in rows:
+        if not first:
+            hasher.update(b",")
+        first = False
+        prefix = dump([key, sequence]).encode("utf-8")
+        hasher.update(prefix[:-1])
+        hasher.update(b",")
+        hasher.update(body.encode("utf-8"))
+        hasher.update(b"]")
+    hasher.update(b"]")
+    return hasher.hexdigest()

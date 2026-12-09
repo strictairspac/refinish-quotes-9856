@@ -3,6 +3,8 @@ from itertools import chain
 import re
 import unicodedata
 
+from app.jsoncodec import load
+
 TERM = re.compile(r"[^\W_]+", re.UNICODE)
 
 
@@ -35,7 +37,7 @@ def document_terms(record):
     return Counter(token for token in tokens if token.strip())
 
 
-def build(db, generation, previous, rows):
+def build(db, generation, previous):
     if previous is not None:
         db.execute(
             "INSERT INTO postings(generation,term,document_id,frequency) "
@@ -45,16 +47,25 @@ def build(db, generation, previous, rows):
             "AND old.sequence=new.sequence AND old.body=new.body WHERE p.generation=?",
             (generation, generation, previous),
         )
-        reused = {row[0] for row in db.execute(
-            "SELECT new.document_id FROM release_documents AS new "
-            "JOIN release_documents AS old USING(document_id,sequence,body) "
-            "WHERE new.generation=? AND old.generation=?", (generation, previous))}
+        pending = db.execute(
+            "SELECT new.document_id, new.body FROM release_documents AS new "
+            "WHERE new.generation=? AND NOT EXISTS ("
+            "SELECT 1 FROM release_documents AS old "
+            "WHERE old.generation=? AND old.document_id=new.document_id "
+            "AND old.sequence=new.sequence AND old.body=new.body) "
+            "ORDER BY new.document_id",
+            (generation, previous))
     else:
-        reused = set()
+        pending = db.execute(
+            "SELECT document_id, body FROM release_documents WHERE generation=? "
+            "ORDER BY document_id", (generation,))
+    # Only documents whose indexed text may have changed are decoded, keeping a large
+    # unchanged snapshot out of memory.
     db.executemany(
         "INSERT INTO postings VALUES (?,?,?,?)",
-        ((generation, term, doc, count) for doc, _, record in rows if doc not in reused
-         for term, count in document_terms(record).items()),
+        ((generation, term, document_id, count)
+         for document_id, body in ((row["document_id"], load(row["body"])) for row in pending)
+         for term, count in document_terms(body).items()),
     )
 
 

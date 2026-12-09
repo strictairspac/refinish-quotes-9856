@@ -49,8 +49,19 @@ def dispatch_get(service, actor, path, query):
     if path == "/v1/releases":
         return service.info(actor)
     if path == "/v1/deltas":
+        generation = query_integer(query, "generation", optional=True)
+        if generation is not None:
+            return service.release_changes(actor, generation,
+                                           query_integer(query, "after", 0),
+                                           query_integer(query, "ceiling", optional=True),
+                                           query_integer(query, "limit", 25))
         return service.deltas(actor, query_integer(query, "after", 0),
                               query_integer(query, "ceiling", optional=True), query_integer(query, "limit", 25))
+    if path in {"/v1/release-changes", "/v1/changes"}:
+        return service.release_changes(actor, query_integer(query, "generation", optional=True),
+                                       query_integer(query, "after", 0),
+                                       query_integer(query, "ceiling", optional=True),
+                                       query_integer(query, "limit", 25))
     if path == "/v1/audit":
         return {"events": service.events(actor, query_integer(query, "after", 0))}
     if path == "/v1/measurements":

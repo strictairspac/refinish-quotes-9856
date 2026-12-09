@@ -23,11 +23,20 @@ class Store:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > VERSION:
                 raise Unavailable("Database was written by a newer version")
+            needs_backfill = 0 < version < VERSION
             if version != VERSION:
                 for statement in SCHEMA.split(";"):
                     if statement.strip():
                         db.execute(statement)
+                columns = {row[1] for row in db.execute("PRAGMA table_info(releases)")}
+                if "changed" not in columns:
+                    db.execute("ALTER TABLE releases ADD COLUMN changed INTEGER NOT NULL DEFAULT 0")
+                if "last_event" not in columns:
+                    db.execute("ALTER TABLE releases ADD COLUMN last_event INTEGER NOT NULL DEFAULT 0")
                 db.execute(f"PRAGMA user_version={VERSION}")
+            if needs_backfill:
+                from app.releases import backfill_changes
+                backfill_changes(db)
 
     @contextmanager
     def transaction(self, write=False, prepare=False):

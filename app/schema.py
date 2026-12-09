@@ -1,4 +1,4 @@
-VERSION = 1
+VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
@@ -27,7 +27,9 @@ CREATE TABLE IF NOT EXISTS releases (
     high_water INTEGER NOT NULL,
     checksum TEXT NOT NULL,
     reason TEXT NOT NULL,
-    actor TEXT NOT NULL
+    actor TEXT NOT NULL,
+    changed INTEGER NOT NULL DEFAULT 0,
+    last_event INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS release_documents (
     generation INTEGER NOT NULL REFERENCES releases(generation),
@@ -35,6 +37,15 @@ CREATE TABLE IF NOT EXISTS release_documents (
     sequence INTEGER NOT NULL,
     body TEXT NOT NULL,
     PRIMARY KEY (generation, document_id)
+);
+CREATE TABLE IF NOT EXISTS release_changes (
+    event_no INTEGER PRIMARY KEY AUTOINCREMENT,
+    generation INTEGER NOT NULL REFERENCES releases(generation),
+    document_id TEXT NOT NULL,
+    before_sequence INTEGER,
+    after_sequence INTEGER,
+    kind TEXT NOT NULL CHECK(kind IN ('added','removed','updated','boundary')),
+    UNIQUE (generation, document_id)
 );
 CREATE TABLE IF NOT EXISTS postings (
     generation INTEGER NOT NULL REFERENCES releases(generation),
@@ -79,4 +90,5 @@ CREATE TABLE IF NOT EXISTS responses (
 CREATE INDEX IF NOT EXISTS changes_by_document ON changes(document_id, change_no DESC);
 CREATE INDEX IF NOT EXISTS impression_actor ON impressions(actor, generation);
 CREATE INDEX IF NOT EXISTS journal_generation ON journal(generation, event DESC);
+CREATE INDEX IF NOT EXISTS release_changes_by_generation ON release_changes(generation, event_no);
 """

@@ -54,7 +54,16 @@
         "tests/test_deltas.py::DeltaTests.test_draft_ahead_is_reset_after_publish",
         "tests/test_deltas.py::DeltaTests.test_bad_cursor_and_limit_fail_structurally",
         "tests/test_deltas.py::DeltaTests.test_viewer_cannot_read_draft_metadata",
-        "tests/test_deltas.py::DeltaTests.test_rollback_requires_explicit_existing_target"
+        "tests/test_deltas.py::DeltaTests.test_rollback_requires_explicit_existing_target",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_seed_batch_counts_only_real_records",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_replayed_record_does_not_add_a_change",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_changing_away_and_back_counts_nothing",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_content_change_counts_exactly_one",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_rollback_rebuilds_its_own_batch",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_late_record_lands_in_the_next_batch",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_pagination_stays_in_one_batch_across_a_publication",
+        "tests/test_release_batches.py::ReleaseBatchTests.test_bad_batch_cursors_and_viewer_access",
+        "tests/test_release_scale.py::ReadbackScaleTests.test_single_page_p95_and_peak_memory"
       ]
     },
     {
@@ -156,6 +165,26 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "同批原样重传或改走又改回被重复计入改动单数",
+      "test": "tests/test_release_batches.py::ReleaseBatchTests.test_changing_away_and_back_counts_nothing"
+    },
+    {
+      "risk": "回退沿用上一版改动集，未按回退批次重算",
+      "test": "tests/test_release_batches.py::ReleaseBatchTests.test_rollback_rebuilds_its_own_batch"
+    },
+    {
+      "risk": "迟到补录被计入更早批次",
+      "test": "tests/test_release_batches.py::ReleaseBatchTests.test_late_record_lands_in_the_next_batch"
+    },
+    {
+      "risk": "并发发布时回读跨批次，同批改动不完整",
+      "test": "tests/test_release_batches.py::ReleaseBatchTests.test_pagination_stays_in_one_batch_across_a_publication"
+    },
+    {
+      "risk": "大库回读一页超过延迟或内存上限",
+      "test": "tests/test_release_scale.py::ReadbackScaleTests.test_single_page_p95_and_peak_memory"
     }
   ]
 }
