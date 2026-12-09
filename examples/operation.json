@@ -1,0 +1,10 @@
+{
+  "command": "resolve_quote",
+  "payload": {
+    "quote_id": "Q-129",
+    "state": "declined",
+    "receipt": "R-129",
+    "day": 122
+  },
+  "expected_generation": 1
+}
